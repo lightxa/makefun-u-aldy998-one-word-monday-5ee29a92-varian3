@@ -45,6 +45,10 @@ same input always produces the same word.
 import os
 import sys
 
+# ---------------------------------------------------------------------------
+# Constants: the entry word and the gates it must pass.
+# ---------------------------------------------------------------------------
+
 # The word, assembled from named parts so each piece is deliberate.
 # "a" is the small start, the week beginning before you are ready;
 # "gain" is the weight of it coming back, the same week gained
@@ -66,6 +70,10 @@ GATE_MAX_LENGTH = 16
 EXPECTED_LENGTH = 5
 EXPECTED_WORD = "again"
 
+
+# ---------------------------------------------------------------------------
+# Builders and checks.
+# ---------------------------------------------------------------------------
 
 def build_word() -> str:
     """Assemble the entry word from its named parts.
@@ -114,19 +122,36 @@ def validate_shape(word: str) -> None:
         raise ValueError("entry must be the word this program promises")
 
 
-def write_entry(word: str) -> str:
-    """Write the word to $MAKEFUN_OUTPUT_DIR/entry.txt.
+# ---------------------------------------------------------------------------
+# Writer and entrypoint.
+# ---------------------------------------------------------------------------
+
+def output_path() -> str:
+    """Resolve the entry file path from the environment.
 
     The output directory comes from MAKEFUN_OUTPUT_DIR and
-    defaults to /output, matching the kit contract. The file
-    holds the word and nothing else: no trailing newline, no
-    extra text, so the judge reads exactly one word.
+    defaults to /output, matching the kit contract.
     """
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(word)
+    return os.path.join(out_dir, "entry.txt")
+
+
+def write_entry(word: str) -> str:
+    """Write the word to $MAKEFUN_OUTPUT_DIR/entry.txt.
+
+    The file holds the word and nothing else: no trailing
+    newline, no extra text, so the judge reads exactly one
+    word. The word is encoded to UTF-8 first, so the file
+    the judge reads is exactly the UTF-8 text the kit gate
+    measures, with no platform encoding surprise.
+    """
+    path = output_path()
+    encoded = word.encode("utf-8")
+    if len(encoded) != len(word):
+        raise ValueError("entry must be plain ASCII so its byte length matches")
+    with open(path, "wb") as f:
+        f.write(encoded)
     return path
 
 
